@@ -1,12 +1,11 @@
+diff -ru a/savedesktop/core/de_config.py b/savedesktop/core/de_config.py
 --- a/savedesktop/core/de_config.py
 +++ b/savedesktop/core/de_config.py
-@@ -91,21 +91,64 @@
-     print("[OK] Saving Flatpak app list")
- 
+@@ -135,21 +135,62 @@
  def create_flatpak_autostart():
+     # Without this, cp creates the workspace path as a file when it is missing
+     os.makedirs(f"{CACHE}/workspace", exist_ok=True)
 -    os.system(f"cp /app/share/savedesktop/savedesktop/core/flatpaks_installer.py {CACHE}/workspace")
-+    # Without this, cp creates the workspace path as a file when it is missing
-+    os.makedirs(f"{CACHE}/workspace", exist_ok=True)
 +    # The installer lives next to this file in every build (Flatpak:
 +    # /app/share/..., native/AppImage: the package directory), so copy it
 +    # relatively instead of hardcoding the Flatpak-only /app prefix.
@@ -69,6 +68,7 @@
              )
  
      print("[OK] Created Flatpak autostart")
+diff -ru a/savedesktop/core/flatpaks_installer.py b/savedesktop/core/flatpaks_installer.py
 --- a/savedesktop/core/flatpaks_installer.py
 +++ b/savedesktop/core/flatpaks_installer.py
 @@ -2,7 +2,12 @@
@@ -100,6 +100,7 @@
      
  # Check if the required directories exist in the cache directory
  if os.path.exists(CACHE_FLATPAK):
+diff -ru a/savedesktop/core/synchronization_setup.py b/savedesktop/core/synchronization_setup.py
 --- a/savedesktop/core/synchronization_setup.py
 +++ b/savedesktop/core/synchronization_setup.py
 @@ -110,8 +110,11 @@
@@ -116,32 +117,47 @@
          with open(f"{DATA}/savedesktop-synchronization.sh", "w") as f:
              f.write(synchronization_content)
  
+diff -ru a/savedesktop/gui/items_dialog.py b/savedesktop/gui/items_dialog.py
 --- a/savedesktop/gui/items_dialog.py
 +++ b/savedesktop/gui/items_dialog.py
-@@ -147,7 +147,7 @@
+@@ -124,7 +124,7 @@
  
-         self.custom_switch.connect('notify::active', self._set_show_custom_button)
+         self.custom_row.connect('notify::active', self._set_show_custom_button)
  
--        if flatpak and self.should_show("installed_flatpaks.sh"):
-+        if flatpak_available and self.should_show("installed_flatpaks.sh"):
+-        if flatpak and self.should_show("/installed_flatpaks.sh"):
++        if flatpak_available and self.should_show("/installed_flatpaks.sh"):
              self.flatpak_row = Adw.ExpanderRow.new()
              self.flatpak_row.set_title(title=_("Flatpak apps"))
              self.flatpak_row.set_subtitle(f"<a href='https://vikdevelop.github.io/SaveDesktop/wiki/flatpak_apps/{language}'>{_('Learn more')}</a>")
-@@ -158,7 +158,7 @@
+@@ -135,7 +135,7 @@
              
              # If it's available only one folder in the dir below, the row will not be displayed
              path = Path(f"{home}/.var/app")
--            folders_dict = {f.name: str(f) for f in path.iterdir() if f.is_dir()}
-+            folders_dict = {f.name: str(f) for f in path.iterdir() if f.is_dir()} if path.exists() else {}
+-            folders_dict_home = {f.name: str(f) for f in path.iterdir() if f.is_dir()}
++            folders_dict_home = {f.name: str(f) for f in path.iterdir() if f.is_dir()} if path.exists() else {}
  
-             if len(folders_dict) > 1:
+             if len(folders_dict_home) > 1 or len(self.flatpaks_list) > 1:
                  self.appsButton = Gtk.Button.new_from_icon_name("go-next-symbolic")
-@@ -298,7 +298,7 @@
-                 settings["save-bookmarks"] = self.switch_gtk.get_active()
-             if settings["periodic-saving"] != "Never" and os.path.exists(f"{settings['periodic-saving-folder']}/SaveDesktop.json"):
-                 create_savedesktop_json()
--            if flatpak:
-+            if flatpak_available:
-                 settings["save-installed-flatpaks"] = self.switch_05.get_active()
-                 settings["save-flatpak-data"] = self.switch_06.get_active()
-                 settings["keep-flatpaks"] = self.switch_07.get_active()
+@@ -258,7 +258,7 @@
+                     settings["save-bookmarks"] = self.gtk_row.get_active()
+                 if settings["periodic-saving"] != "Never" and os.path.exists(f"{settings['periodic-saving-folder']}/SaveDesktop.json"):
+                     create_savedesktop_json()
+-                if flatpak:
++                if flatpak_available:
+                     settings["save-installed-flatpaks"] = self.list_row.get_active()
+                     settings["save-flatpak-data"] = self.data_row.get_active()
+                     settings["keep-flatpaks"] = self.remove_row.get_active()
+--- a/savedesktop/gui/flatpak_apps_dialog.py
++++ b/savedesktop/gui/flatpak_apps_dialog.py
+@@ -90,7 +90,10 @@
+ 
+     # load items from ~/.var/app directory or archive
+     def load_folders(self):
+-        self.var_app_dirs_num = os.listdir(f"{home}/.var/app")
++        try:
++            self.var_app_dirs_num = os.listdir(f"{home}/.var/app")
++        except FileNotFoundError:
++            self.var_app_dirs_num = []
+ 
+         print(f"Number of apps in the .var/app dir: {len(self.var_app_dirs_num)}")
+         print(f"Number of apps in the archive: {len(self.flatpaks_list)}")

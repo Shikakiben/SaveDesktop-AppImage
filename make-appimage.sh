@@ -27,12 +27,15 @@ export PATH_MAPPING='
 # with ModuleNotFoundError / "GResource not found".
 # libadwaita is dlopened through the Adw typelib, also invisible to ldd.
 # notify-send is called by the app for its notifications.
+# libportal-gtk4 is dlopened through the XdpGtk4 typelib (portal dialogs),
+# also invisible to ldd; quick-sharun only auto-detected libportal itself.
 DEPLOY_GTK=1 GTK_DIR=gtk-4.0 quick-sharun \
   /usr/bin/savedesktop \
   /usr/share/savedesktop \
   /usr/bin/notify-send \
   /usr/lib/7zip/* \
-  /usr/lib/libadwaita-1.so*
+  /usr/lib/libadwaita-1.so* \
+  /usr/lib/libportal-gtk4.so*
 
 # Patch 0001 makes the autostart/sync commands work in an AppImage: upstream
 # only knows 'savedesktop' (native) and 'flatpak run …' (Flatpak), and
